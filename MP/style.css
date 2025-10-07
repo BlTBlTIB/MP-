@@ -1,0 +1,59 @@
+
+<style>
+  #playerContainer {
+    text-align: center;
+    margin-top: 0px;
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 12px;
+    display: inline-block;
+  }
+  #cover {
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    background: #007bff;
+    color: white;
+    cursor: pointer;
+    margin: 5px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  input[type="range"] {
+    width: 300px;
+    margin: 10px 0;
+  }
+#playlistContainer {
+    margin-top: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    display: inline-block;
+    width: 340px;
+    text-align: left;
+}
+#playlistUL {
+    list-style: none;
+    padding: 0;
+}
+#playlistUL li {
+    padding: 5px;
+    cursor: pointer;
+    border-bottom: 1px dotted #eee;
+}
+#playlistUL li:hover {
+    background-color: #f0f0f0;
+}
+.activeSong {
+    font-weight: bold;
+    color: #007bff;
+}
+
+</style>
