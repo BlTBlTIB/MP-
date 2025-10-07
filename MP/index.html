@@ -5,6 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <title>MP</title>
+  <link rel="manifest" href="manifest.json">
 </head>
 
 <body>
@@ -94,6 +95,21 @@ Volume: <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
 .activeSong {
     font-weight: bold;
     color: #007bff;
+}
+
+#controlsGroup, #settingsGroup {
+    display: flex;
+    justify-content: center; /* Center the buttons within their group */
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+/* In <style> block */
+#playerContainer {
+    /* ... existing styles ... */
+    max-width: 400px; /* Limit max width for a cleaner look */
+    width: 90%; /* Make it responsive */
+    margin: 20px auto; /* Center the container on the page */
 }
 
 </style>
@@ -300,6 +316,7 @@ rateBtn.onclick = function() {
   const newRate = speeds[currentSpeedIndex];
   audio.playbackRate = newRate;
   rateBtn.textContent = `${newRate.toFixed(2)}x`;
+  rateBtn.textContent = `${audio.playbackRate.toFixed(2)}x`;
 }
 
 
@@ -349,5 +366,19 @@ progress.onmousemove = function(e) {
         // Optionally display hoverTime in a tooltip near the mouse
     }
 }
+
+// Add this registration code to your main <script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js') // Path to your sw.js file
+      .then(registration => {
+        console.log('Service Worker registered:', registration.scope);
+      })
+      .catch(error => {
+        console.error('Service Worker registration failed:', error);
+      });
+  });
+}
+
 </script>
 
