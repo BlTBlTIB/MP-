@@ -1,9 +1,16 @@
 <!DOCTYPE html>
 
+# Initialize a new Node.js project
+npm init -y
+
+# Install Express (server), Mongoose (MongoDB ODM), and Multer (file uploads)
+npm install express mongoose multer
+
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MP</title>
   <link rel="manifest" href="manifest.json">
 </head>
@@ -36,6 +43,24 @@ Volume: <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
     <h3>Playlist</h3>
     <ul id="playlistUL">
         </ul>
+
+<div id="addSongForm">
+    <h2>Add New Song</h2>
+    <form id="uploadForm" enctype="multipart/form-data">
+        <label for="songTitle">Title:</label>
+        <input type="text" id="songTitle" name="title" required><br><br>
+
+        <label for="audioFile">Audio File (.mp3):</label>
+        <input type="file" id="audioFile" name="audio" accept=".mp3" required><br><br>
+
+        <label for="coverFile">Cover Image:</label>
+        <input type="file" id="coverFile" name="cover" accept="image/*"><br><br>
+
+        <button type="submit">Upload Song</button>
+        <p id="uploadStatus"></p>
+    </form>
+</div>
+
 <br>
 </div>
 
@@ -111,6 +136,51 @@ Volume: <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
     width: 90%; /* Make it responsive */
     margin: 20px auto; /* Center the container on the page */
 }
+
+/* Existing styles are fine for desktop/large screens */
+
+/* Add this section for mobile adjustments */
+@media (max-width: 450px) {
+    /* 1. Center the entire container */
+    #playerContainer {
+        width: 95%; /* Use a percentage for maximum use of screen space */
+        padding: 10px;
+        margin: 10px auto; /* Center it horizontally */
+    }
+
+    /* 2. Make the cover image flexible */
+    #cover {
+        width: 80%; /* Takes up 80% of the container width */
+        max-width: 250px; /* Optional: set a cap for very large phones/tablets */
+    }
+
+    /* 3. Make all input ranges full-width */
+    input[type="range"] {
+        width: 90%; /* Make range sliders wider for easier tapping/dragging */
+        margin: 8px auto;
+    }
+    
+    /* 4. Ensure playlist fits nicely */
+    #playlistContainer {
+        width: 95%; /* Adjust to fit the container width */
+        margin: 20px auto;
+    }
+}
+
+button {
+    /* ... existing styles ... */
+    padding: 12px 18px; /* Slightly larger padding for easier tapping */
+    min-width: 44px; /* Ensure a minimum tap target size (accessibility standard) */
+    font-size: 18px; /* Larger icons/text */
+    margin: 3px; /* Smaller margins for a tighter mobile layout */
+}
+
+/* Ensure controls are grouped closely */
+#controlsGroup button, #settingsGroup button {
+    flex-grow: 1; /* Allows buttons to equally share space */
+    min-width: 0;
+}
+
 
 </style>
 
@@ -379,6 +449,114 @@ if ('serviceWorker' in navigator) {
       });
   });
 }
+
+document.getElementById('uploadForm').onsubmit = async function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const statusText = document.getElementById('uploadStatus');
+    
+    // FormData is necessary for handling file uploads
+    const formData = new FormData(form);
+    
+    statusText.textContent = "Uploading...";
+
+    try {
+        const response = await fetch('/api/songs', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            statusText.textContent = "Song added successfully!";
+            form.reset(); // Clear the form
+        } else {
+            const error = await response.json();
+            statusText.textContent = `Upload failed: ${error.message}`;
+        }
+    } catch (error) {
+        statusText.textContent = "Network error occurred.";
+        console.error('Upload Error:', error);
+    }
+};
+// Example Server-side (Node.js/Express)
+const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const app = express();
+// const db = require('./database'); // Assume you set up a database connection
+
+// Configure file storage
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    // Save files to a public directory
+    cb(null, 'public/media'); 
+  },
+  filename: (req, file, cb) => {
+    // Use the original file name with a unique prefix to avoid collisions
+    cb(null, Date.now() + '-' + file.originalname);
+  }
+});
+
+const upload = multer({ storage: storage });
+
+// POST endpoint to add a new song
+app.post('/api/songs', upload.fields([
+    { name: 'audio', maxCount: 1 },
+    { name: 'cover', maxCount: 1 }
+]), async (req, res) => {
+    try {
+        const songTitle = req.body.title;
+        const audioPath = req.files['audio'][0].filename; // Get the saved filename
+        const coverPath = req.files['cover'] ? req.files['cover'][0].filename : 'default.jpg';
+        
+        // 1. **SAVE TO DATABASE**
+        const newSong = {
+            title: songTitle,
+            src: `/media/${audioPath}`, // The URL path for the player
+            cover: `/media/${coverPath}`
+        };
+
+        // Example: await db.insertSong(newSong);
+
+        // 2. Respond to the front-end
+        res.status(200).json({ message: 'Song uploaded and database updated.', song: newSong });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error during upload.' });
+    }
+});
+
+app.listen(3000, () => console.log('Server running on port 3000'));
+
+// Existing playlist definition (DELETE THIS LATER)
+// const playlist = [{src: "song1.mp3", title: "Song 1", cover: "cover1.jpg"}]; 
+
+async function fetchPlaylist() {
+    try {
+        const response = await fetch('/api/songs'); // Your server's GET endpoint
+        if (!response.ok) throw new Error('Failed to fetch playlist');
+        
+        const newPlaylist = await response.json();
+        
+        // 1. Replace the hardcoded array with the fetched data
+        playlist.length = 0; // Clear the existing array
+        playlist.push(...newPlaylist);
+        
+        // 2. Reset the player with the new list
+        current = 0;
+        renderPlaylist(); // Function you already have
+        loadSong();      // Function you already have
+
+    } catch (error) {
+        console.error("Could not load playlist:", error);
+        title.textContent = "Error loading playlist.";
+    }
+}
+
+// Call this instead of the initial loadSong()
+fetchPlaylist();
+
 
 </script>
 
